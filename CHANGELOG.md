@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.16 - 2026-12-07
+
+- Updated `cross-spawn` to 7.1.2 to address GHSA-ghv9-86vm-4v8m and
+  GHSA-w3gc-668g-rf8f.
+
 ## 1.0.15 - 2026-12-07
 
 - Updated `@hono/node-server` to 2.1.6 to address GHSA-jpvv-r467-5p4w.
