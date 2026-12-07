@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.15 - 2026-12-07
+
+- Updated `@hono/node-server` to 2.1.6 to address GHSA-jpvv-r467-5p4w.
+
 ## 1.0.14 - 2026-12-07
 
 - Deferred backlink and graph calculations until they are needed.
