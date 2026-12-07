@@ -15,6 +15,7 @@ export class ObsidianGraphService {
   >();
   private cachedResolvedLinks: Record<string, Record<string, number>> | null =
     null;
+  private adjacencyDirty = true;
 
   constructor(
     private readonly app: App,
@@ -22,10 +23,9 @@ export class ObsidianGraphService {
   ) {
     plugin.registerEvent(
       this.app.metadataCache.on("resolve", () => {
-        this.rebuildAdjacency();
+        this.adjacencyDirty = true;
       }),
     );
-    this.rebuildAdjacency();
   }
 
   getNeighbors(
@@ -109,7 +109,7 @@ export class ObsidianGraphService {
   }
 
   private ensureAdjacency(): void {
-    if (this.cachedResolvedLinks !== this.app.metadataCache.resolvedLinks) {
+    if (this.adjacencyDirty || this.cachedResolvedLinks !== this.app.metadataCache.resolvedLinks) {
       this.rebuildAdjacency();
     }
   }
@@ -136,5 +136,6 @@ export class ObsidianGraphService {
         this.outgoingAdjacency.set(sourcePath, outgoing);
       }
     }
+    this.adjacencyDirty = false;
   }
 }

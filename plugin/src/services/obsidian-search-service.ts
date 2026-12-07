@@ -38,6 +38,7 @@ export class ObsidianSearchService {
   private searchIndexPromise: Promise<void> | null = null;
   private reconciliationPromise: Promise<void> | null = null;
   private readonly incomingLinkCounts = new Map<string, number>();
+  private incomingLinkCountsDirty = true;
 
   constructor(
     private readonly app: App,
@@ -45,12 +46,11 @@ export class ObsidianSearchService {
   ) {}
 
   startIndexing(): void {
-    this.rebuildIncomingLinkCounts();
     this.plugin.registerEvent(
       this.app.vault.on("create", (file) => {
         if (file instanceof TFile && this.isSearchableFile(file)) {
           this.clearResultCache();
-          this.rebuildIncomingLinkCounts();
+          this.incomingLinkCountsDirty = true;
           void this.indexFile(file);
         }
       }),
@@ -59,7 +59,7 @@ export class ObsidianSearchService {
       this.app.vault.on("modify", (file) => {
         if (file instanceof TFile && this.isSearchableFile(file)) {
           this.clearResultCache();
-          this.rebuildIncomingLinkCounts();
+          this.incomingLinkCountsDirty = true;
           void this.indexFile(file);
         }
       }),
@@ -69,7 +69,7 @@ export class ObsidianSearchService {
         if (file instanceof TFile) {
           this.searchIndex.removeDocument(file.path);
           this.clearResultCache();
-          this.rebuildIncomingLinkCounts();
+          this.incomingLinkCountsDirty = true;
         }
       }),
     );
@@ -78,7 +78,7 @@ export class ObsidianSearchService {
         this.searchIndex.removeDocument(oldPath);
         if (file instanceof TFile && this.isSearchableFile(file)) {
           this.clearResultCache();
-          this.rebuildIncomingLinkCounts();
+          this.incomingLinkCountsDirty = true;
           void this.indexFile(file);
         }
       }),
@@ -86,7 +86,7 @@ export class ObsidianSearchService {
     this.plugin.registerEvent(
       this.app.metadataCache.on("changed", (file, data, cache) => {
         this.clearResultCache();
-        this.rebuildIncomingLinkCounts();
+        this.incomingLinkCountsDirty = true;
         void this.indexFile(file, data, cache);
       }),
     );
@@ -94,13 +94,13 @@ export class ObsidianSearchService {
       this.app.metadataCache.on("deleted", (file) => {
         this.searchIndex.removeDocument(file.path);
         this.clearResultCache();
-        this.rebuildIncomingLinkCounts();
+        this.incomingLinkCountsDirty = true;
       }),
     );
     this.plugin.registerEvent(
       this.app.metadataCache.on("resolve", () => {
         this.clearResultCache();
-        this.rebuildIncomingLinkCounts();
+        this.incomingLinkCountsDirty = true;
       }),
     );
     void this.ensureSearchIndex();
@@ -227,13 +227,15 @@ export class ObsidianSearchService {
     this.searchIndexReady = true;
     if (this.reconciliationPromise === null) {
       this.reconciliationPromise = new Promise<void>((resolve) => {
-        window.setTimeout(() => {
-          void this.indexKnownFiles().then(resolve);
-        }, 500);
-      });
-      void this.reconciliationPromise.finally(() => {
-        this.reconciliationPromise = null;
-      });
+        window.setTimeout(resolve, 500);
+      }).then(() => this.indexKnownFiles());
+      void this.reconciliationPromise.then(
+        () => { this.reconciliationPromise = null; },
+        (error: unknown) => {
+          this.reconciliationPromise = null;
+          console.error("A2RG MCP search indexing failed:", error);
+        },
+      );
     }
   }
 
@@ -303,9 +305,12 @@ export class ObsidianSearchService {
 
   private async indexKnownFiles(): Promise<void> {
     const files = this.app.vault.getMarkdownFiles();
-    await mapWithConcurrency(files, 8, async (file) => {
-      await this.indexFile(file);
-    });
+    for (let offset = 0; offset < files.length; offset += 20) {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
+      await mapWithConcurrency(files.slice(offset, offset + 20), 8, async (file) => {
+        await this.indexFile(file);
+      });
+    }
     const currentPaths = new Set(files.map((file) => file.path));
     for (const stalePath of this.searchIndex.getDocumentPaths()) {
       if (!currentPaths.has(stalePath)) {
@@ -315,6 +320,9 @@ export class ObsidianSearchService {
   }
 
   private countIncomingLinks(filePath: string): number {
+    if (this.incomingLinkCountsDirty) {
+      this.rebuildIncomingLinkCounts();
+    }
     return this.incomingLinkCounts.get(filePath) ?? 0;
   }
 
@@ -330,6 +338,7 @@ export class ObsidianSearchService {
         );
       }
     }
+    this.incomingLinkCountsDirty = false;
   }
 
   private isSearchableFile(file: TFile): boolean {

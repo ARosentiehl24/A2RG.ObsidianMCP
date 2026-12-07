@@ -14,7 +14,7 @@ interface CliOptions {
   version: boolean;
 }
 
-const PACKAGE_VERSION = "1.0.13";
+const PACKAGE_VERSION = "1.0.14";
 
 function usage(): string {
   return `obsidian-mcp ${PACKAGE_VERSION}

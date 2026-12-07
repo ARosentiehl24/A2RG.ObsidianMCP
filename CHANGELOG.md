@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.14 - 2026-12-07
+
+- Deferred backlink and graph calculations until they are needed.
+- Processed initial search indexing in batches to yield to Obsidian.
+- Logged initial search indexing failures instead of leaving reconciliation pending.
+
 ## 1.0.13 - 2026-11-09
 
 - Fixed HTTP transport timeouts to resolve immediately with an ambiguous
