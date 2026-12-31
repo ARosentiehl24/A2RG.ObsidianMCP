@@ -25,6 +25,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Updated `hono` to 4.13.28 to address GHSA-fchq-xxfc-3c5m.
 - Report missing notes on deletion and distinguish unavailable graph data
   from an empty set of links.
 
