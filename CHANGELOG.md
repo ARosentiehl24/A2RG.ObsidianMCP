@@ -20,6 +20,10 @@ All notable changes to this project are documented in this file.
 
 ### Changed
 
+- Updated runtime dependencies `@cfworker/json-schema` from 4.1.4 to 4.6.0
+  and `@modelcontextprotocol/sdk` from 1.32.2 to 1.32.3.
+- Updated development dependencies `@types/node` from 22.20.5 to 26.6.12,
+  `obsidian` from 1.14.4 to 1.16.0, and `typescript` from 5.9.3 to 7.1.2.
 - Require the plugin for `delete_file` to honor Obsidian's trash settings.
 - Generate MCP input schemas from Zod and use English tool messages.
 

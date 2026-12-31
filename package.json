@@ -53,15 +53,15 @@
   "author": "Alberto (@a2rg)",
   "license": "MIT",
   "dependencies": {
-    "@cfworker/json-schema": "^4.1.4",
-    "@modelcontextprotocol/sdk": "^1.6.1",
+    "@cfworker/json-schema": "^4.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "selfsigned": "^5.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.13.8",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "obsidian": "^1.14.4",
-    "typescript": "^5.7.3"
+    "obsidian": "^1.16.0",
+    "typescript": "^7.1.2"
   }
 }
