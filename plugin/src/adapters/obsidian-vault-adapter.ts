@@ -85,6 +85,28 @@ export class ObsidianVaultAdapter implements VaultPort {
     return true;
   }
 
+  async createFolder(path: string): Promise<void> {
+    await this.ensureParentFolders(normalizeRelativePath(path) + "/");
+  }
+
+  async moveFile(path: string, destination: string): Promise<void> {
+    const source = normalizePath(normalizeNoteRelativePath(path));
+    const target = normalizePath(normalizeNoteRelativePath(destination));
+    const file = this.app.vault.getAbstractFileByPath(source);
+    if (!(file instanceof TFile)) {
+      throw new VaultOperationError("file_not_found", "Source note not found");
+    }
+    if (this.app.vault.getAbstractFileByPath(target) || await this.app.vault.adapter.exists(target)) {
+      throw new VaultOperationError("destination_exists", "Destination already exists");
+    }
+    const parent = target.slice(0, target.lastIndexOf("/") + 1);
+    if (parent && !(this.app.vault.getAbstractFileByPath(parent.slice(0, -1)) instanceof TFolder)) {
+      throw new VaultOperationError("directory_not_found", "Destination folder not found");
+    }
+    await this.app.fileManager.renameFile(file, target);
+    this.searchService.clearResultCache();
+  }
+
   async deleteFile(relativePath: string): Promise<boolean> {
     const path = normalizeNoteRelativePath(relativePath);
     const file = this.app.vault.getAbstractFileByPath(normalizePath(path));

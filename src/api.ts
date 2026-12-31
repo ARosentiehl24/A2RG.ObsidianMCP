@@ -80,6 +80,22 @@ export class ApiClient {
     });
   }
 
+  async moveFile(path: string, destination: string): Promise<ApiResponse<void>> {
+    return this.request<void>("/move", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, destination }),
+    });
+  }
+
+  async createFolder(path: string): Promise<ApiResponse<void>> {
+    return this.request<void>("/folder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+  }
+
   async deleteFile(vaultRelativePath: string): Promise<ApiResponse<void>> {
     const encoded = this.encodeVaultPath(vaultRelativePath);
     return this.request<void>(`/vault/${encoded}`, {

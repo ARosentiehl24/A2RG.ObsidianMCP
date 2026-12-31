@@ -203,7 +203,11 @@ The stdio package is plugin-first:
 5. Ambiguous write, append, and delete operations never retry locally. This
    prevents duplicate mutations after a lost REST response.
 
-The following tools require plugin/Obsidian metadata:
+These operations require the running plugin and REST access from stdio:
+
+- `create_folder`
+- `move_file`
+- `delete_file`
 
 - `get_active_file`
 - `get_linked_notes`
@@ -213,7 +217,6 @@ These tools are filesystem-capable:
 - `get_file`
 - `write_file`
 - `append_file`
-- `delete_file`
 - `search_vault`
 - `list_files`
 

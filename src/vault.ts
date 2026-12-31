@@ -123,14 +123,6 @@ export class VaultManager implements McpVaultPort {
     this.scheduleSearchCacheSave();
   }
 
-  async deleteFile(relativePath: string): Promise<void> {
-    const fullPath = await this.resolvePath(relativePath);
-    await fs.unlink(fullPath);
-    if (this.searchIndexReady) {
-      this.searchIndex.removeDocument(relativePath.replace(/\\/g, "/"));
-    }
-    this.scheduleSearchCacheSave();
-  }
 
   async fileExists(relativePath: string): Promise<boolean> {
     try {

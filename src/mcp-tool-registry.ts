@@ -1,12 +1,21 @@
+import { z } from "zod";
 import {
   appendFileArgsSchema,
+  moveFileArgsSchema,
+  createFolderArgsSchema,
   deleteFileArgsSchema,
+  getActiveFileArgsSchema,
   getFileArgsSchema,
   getLinkedNotesArgsSchema,
   listFilesArgsSchema,
   searchVaultArgsSchema,
   writeFileArgsSchema,
 } from "./tool-schemas.js";
+
+function inputSchema(schema: z.ZodObject) {
+  const { $schema, ...json } = z.toJSONSchema(schema, { target: "draft-7", io: "input" });
+  return { ...json, type: "object" as const };
+}
 
 interface TextResult {
   content: Array<{ type: "text"; text: string }>;
@@ -20,6 +29,8 @@ export interface McpToolRouter {
   getFile(path: string): Promise<{ content: string; source: "api" | "filesystem" | "obsidian" }>;
   writeFile(path: string, content: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
   appendFile(path: string, content: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
+  moveFile(path: string, destination: string): Promise<void>;
+  createFolder(path: string): Promise<void>;
   deleteFile(path: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
   listFiles(directory?: string): Promise<Array<{ path: string; name: string; isDirectory: boolean; size?: number; mtime?: number }>>;
   search(query: string, maxResults?: number): Promise<Array<{ path: string; matches: string[] }>>;
@@ -31,94 +42,53 @@ export class McpToolRegistry {
   private readonly tools = [
     {
       name: "get_file",
-      description: "Obtiene el contenido Markdown de un archivo de la bóveda de Obsidian.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          path: { type: "string", description: "Ruta relativa del archivo dentro de la bóveda" },
-        },
-        required: ["path"],
-      },
+      description: "Read a Markdown file from the Obsidian vault.",
+      inputSchema: inputSchema(getFileArgsSchema),
     },
     {
       name: "write_file",
-      description: "Crea o sobrescribe un archivo Markdown en la bóveda.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          path: { type: "string", description: "Ruta relativa del archivo dentro de la bóveda" },
-          content: { type: "string", description: "Contenido Markdown a escribir" },
-        },
-        required: ["path", "content"],
-      },
+      description: "Create or overwrite a Markdown file in the vault.",
+      inputSchema: inputSchema(writeFileArgsSchema),
     },
     {
       name: "append_file",
-      description: "Agrega contenido al final de un archivo Markdown en la bóveda.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          path: { type: "string", description: "Ruta relativa del archivo" },
-          content: { type: "string", description: "Texto o sección a adjuntar" },
-        },
-        required: ["path", "content"],
-      },
+      description: "Append content to a Markdown file in the vault.",
+      inputSchema: inputSchema(appendFileArgsSchema),
+    },
+    {
+      name: "move_file",
+      description: "Move or rename a Markdown or text note through Obsidian without overwriting an existing file. The destination folder must exist.",
+      inputSchema: inputSchema(moveFileArgsSchema),
+    },
+    {
+      name: "create_folder",
+      description: "Create a folder and missing parents through Obsidian. Existing folders are accepted.",
+      inputSchema: inputSchema(createFolderArgsSchema),
     },
     {
       name: "delete_file",
-      description: "Elimina un archivo Markdown de la bóveda.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          path: { type: "string", description: "Ruta relativa del archivo" },
-        },
-        required: ["path"],
-      },
+      description: "Move a Markdown file to the trash using the Obsidian plugin.",
+      inputSchema: inputSchema(deleteFileArgsSchema),
     },
     {
       name: "search_vault",
-      description: "Busca palabras clave o notas dentro de la bóveda.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          query: { type: "string", description: "Término de búsqueda" },
-          limit: { type: "number", description: "Límite opcional de resultados" },
-        },
-        required: ["query"],
-      },
+      description: "Search the vault for keywords or notes.",
+      inputSchema: inputSchema(searchVaultArgsSchema),
     },
     {
       name: "get_linked_notes",
-      description: "Obtiene notas enlazadas mediante el grafo interno de Obsidian.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          path: { type: "string", description: "Ruta relativa de la nota origen" },
-          direction: {
-            type: "string",
-            enum: ["incoming", "outgoing", "both"],
-            description: "Tipo de enlaces a recorrer",
-          },
-          depth: { type: "number", description: "Profundidad máxima: 1 a 3" },
-          limit: { type: "number", description: "Límite opcional de resultados" },
-        },
-        required: ["path"],
-      },
+      description: "Find linked notes using the Obsidian link graph.",
+      inputSchema: inputSchema(getLinkedNotesArgsSchema),
     },
     {
       name: "list_files",
-      description: "Lista archivos y carpetas dentro de un directorio de la bóveda.",
-      inputSchema: {
-        type: "object",
-        properties: {
-          directory: { type: "string", description: "Subcarpeta a listar, o vacío para la raíz" },
-        },
-      },
+      description: "List files and folders in a vault directory.",
+      inputSchema: inputSchema(listFilesArgsSchema),
     },
     {
       name: "get_active_file",
-      description: "Obtiene la nota actualmente abierta y activa en Obsidian.",
-      inputSchema: { type: "object", properties: {} },
+      description: "Read the active note in Obsidian.",
+      inputSchema: inputSchema(getActiveFileArgsSchema),
     },
   ];
 
@@ -134,17 +104,27 @@ export class McpToolRegistry {
       write_file: async (args) => {
         const { path, content } = writeFileArgsSchema.parse(args);
         const result = await this.router.writeFile(path, content);
-        return this.text(`Archivo guardado exitosamente vía ${result.source}.`);
+        return this.text(`File saved via ${result.source}.`);
       },
       append_file: async (args) => {
         const { path, content } = appendFileArgsSchema.parse(args);
         const result = await this.router.appendFile(path, content);
-        return this.text(`Contenido agregado exitosamente vía ${result.source}.`);
+        return this.text(`Content appended via ${result.source}.`);
+      },
+      move_file: async (args) => {
+        const { path, destination } = moveFileArgsSchema.parse(args);
+        await this.router.moveFile(path, destination);
+        return this.text(`File moved to ${destination}.`);
+      },
+      create_folder: async (args) => {
+        const { path } = createFolderArgsSchema.parse(args);
+        await this.router.createFolder(path);
+        return this.text(`Folder available at ${path}.`);
       },
       delete_file: async (args) => {
         const { path } = deleteFileArgsSchema.parse(args);
         const result = await this.router.deleteFile(path);
-        return this.text(`Archivo eliminado exitosamente vía ${result.source}.`);
+        return this.text(`File moved to trash via ${result.source}.`);
       },
       search_vault: async (args) => {
         const { query, limit = 20 } = searchVaultArgsSchema.parse(args);
@@ -171,11 +151,12 @@ export class McpToolRegistry {
         const files = await this.router.listFiles(directory);
         return this.text(JSON.stringify(files, null, 2));
       },
-      get_active_file: async () => {
+      get_active_file: async (args) => {
+        getActiveFileArgsSchema.parse(args ?? {});
         const active = await this.router.getActiveFile();
         return this.text(
           active?.content
-            ?? "No hay archivo activo disponible o la API de Obsidian no está conectada.",
+            ?? "No active file found or the Obsidian API is disconnected.",
         );
       },
     };
@@ -188,7 +169,7 @@ export class McpToolRegistry {
   async callTool(name: string, args: unknown): Promise<TextResult> {
     const handler = this.handlers[name];
     if (!handler) {
-      throw new Error(`Herramienta no reconocida: ${name}`);
+      throw new Error(`Unknown tool: ${name}`);
     }
     return handler(args);
   }

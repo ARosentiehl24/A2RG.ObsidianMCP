@@ -53,7 +53,7 @@ server.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       content: [
         {
           type: "text",
-          text: `Error ejecutando ${request.params.name}: ${message}`,
+          text: `Error running ${request.params.name}: ${message}`,
         },
       ],
     };

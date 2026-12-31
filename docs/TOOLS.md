@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server exposes eight tools through Streamable HTTP at `/mcp` and
+The MCP server exposes ten tools through Streamable HTTP at `/mcp` and
 through the optional stdio executable. Relative paths are vault-relative, not
 absolute filesystem paths.
 
@@ -56,9 +56,34 @@ The plugin keeps append idempotency keys for five minutes. Reusing a key with
 the same path and content does not append twice. A reused key with different
 content is rejected.
 
+## `create_folder`
+
+Pass a vault-relative folder path in the required string argument `path`.
+Missing parents are created automatically. Repeating the request succeeds if
+the folder exists. A file blocking any folder in the path causes an error.
+
+```json
+{"name":"create_folder","arguments":{"path":"Archive/Projects"}}
+```
+
+## `move_file`
+
+Move or rename a Markdown or text note. Both arguments are required strings.
+Use the current vault-relative filename for `path` and the full new filename
+for `destination`. Create the destination folder first. An occupied destination
+or missing source causes an error.
+
+```json
+{"name":"move_file","arguments":{"path":"Inbox/Plan.md","destination":"Archive/Projects/Plan 2026.md"}}
+```
+
+Obsidian handles the move. Enable automatic internal link updates in Obsidian
+to rewrite references when needed. Both tools require the running plugin.
+For stdio, enable REST and set `OBSIDIAN_PREFER_REST` to `true`.
+
 ## `delete_file`
 
-Deletes a file.
+Sends a file to the trash through Obsidian.
 
 | Parameter | Type | Required | Description |
 |---|---|---:|---|
@@ -146,7 +171,7 @@ Returns notes connected through Obsidian's resolved internal-link graph.
 ```
 
 Filesystem fallback cannot provide resolved internal-link metadata and returns
-an empty list.
+a graph unavailable error.
 
 ## `list_files`
 
@@ -210,8 +235,10 @@ Obsidian closed or bridge unavailable
 | `list_files` | List direct children from the filesystem. |
 | `write_file` | Write to the filesystem unless REST status is ambiguous. |
 | `append_file` | Append unless REST status is ambiguous or timed out. |
-| `delete_file` | Delete unless REST status is ambiguous. |
-| `get_linked_notes` | Return an empty list. |
+| `create_folder` | Plugin required. |
+| `move_file` | Plugin required. |
+| `delete_file` | Plugin required. |
+| `get_linked_notes` | Return a graph unavailable error. |
 | `get_active_file` | No fallback. |
 
 Ambiguous mutations do not retry through the filesystem. This prevents an

@@ -124,6 +124,8 @@ The client should discover:
 - `get_file`
 - `write_file`
 - `append_file`
+- `create_folder`
+- `move_file`
 - `delete_file`
 - `search_vault`
 - `get_linked_notes`

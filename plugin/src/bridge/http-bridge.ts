@@ -1,3 +1,4 @@
+import { createFolderArgsSchema, moveFileArgsSchema } from "../../../src/tool-schemas";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -219,6 +220,28 @@ export class HttpBridge {
         return;
       }
 
+      if (method === "POST" && url.pathname === "/move") {
+        const args = moveFileArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: "Expected path and destination" });
+          return;
+        }
+        await this.options.vault.moveFile(args.data.path, args.data.destination);
+        this.sendJson(response, 200, { success: true });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/folder") {
+        const args = createFolderArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: "Expected a folder path" });
+          return;
+        }
+        await this.options.vault.createFolder(args.data.path);
+        this.sendJson(response, 200, { success: true });
+        return;
+      }
+
       if (method === "POST" && url.pathname === "/append") {
         const body = await this.readJsonBody(request);
         if (
@@ -326,9 +349,9 @@ export class HttpBridge {
       }
       if (error instanceof VaultOperationError) {
         const status =
-          error.code === "directory_not_found"
+          error.code === "file_not_found" || error.code === "directory_not_found"
             ? 404
-            : error.code === "folder_exists" || error.code === "cannot_create_folder"
+            : error.code === "destination_exists" || error.code === "folder_exists" || error.code === "cannot_create_folder"
               ? 409
               : 400;
         this.sendJson(response, status, { error: message });
@@ -379,7 +402,7 @@ export class HttpBridge {
           content: [
             {
               type: "text",
-              text: `Error ejecutando ${rpcRequest.params.name}: ${message}`,
+              text: `Error running ${rpcRequest.params.name}: ${message}`,
             },
           ],
         };
@@ -401,7 +424,7 @@ export class HttpBridge {
       getFile: async (path) => {
         const content = await this.options.vault.readFile(path);
         if (content === null) {
-          throw new Error(`Archivo no encontrado: ${path}`);
+          throw new Error(`File not found: ${path}`);
         }
         return { content, source: "obsidian" };
       },
@@ -413,8 +436,12 @@ export class HttpBridge {
         await this.options.vault.appendFile(path, content);
         return { source: "obsidian" };
       },
+      moveFile: (path, destination) => this.options.vault.moveFile(path, destination),
+      createFolder: (path) => this.options.vault.createFolder(path),
       deleteFile: async (path) => {
-        await this.options.vault.deleteFile(path);
+        if (!await this.options.vault.deleteFile(path)) {
+          throw new Error("File not found.");
+        }
         return { source: "obsidian" };
       },
       listFiles: (directory) => this.options.vault.listFiles(directory),

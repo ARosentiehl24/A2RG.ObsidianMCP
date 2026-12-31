@@ -106,6 +106,8 @@ local-only infrastructure:
 | `GET` | `/list` | List a vault directory. |
 | `GET` | `/search` | Search Markdown files. |
 | `GET` | `/graph` | Read resolved link neighbors. |
+| `POST` | `/folder` | Create a folder and its parents (`path`). |
+| `POST` | `/move` | Move or rename a note (`path`, `destination`). |
 | `POST` | `/append` | Append to a file. |
 | `GET` | `/vault/<path>` | Read a vault file. |
 | `PUT` | `/vault/<path>` | Create or replace a vault file. |

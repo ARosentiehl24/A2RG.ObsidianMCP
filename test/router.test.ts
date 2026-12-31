@@ -30,8 +30,9 @@ test("HybridRouter falls back to the filesystem when the bridge is unavailable",
     assert.equal(matches.length, 1);
     assert.equal(matches[0]?.path, "second.md");
 
-    await router.deleteFile("second.md");
-    await assert.rejects(() => vault.readFile("second.md"));
+    await assert.rejects(() => router.deleteFile("second.md"), /trash/);
+    assert.equal(await vault.readFile("second.md"), "Second");
+    await assert.rejects(() => router.getGraphNeighbors("second.md"), /graph/);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

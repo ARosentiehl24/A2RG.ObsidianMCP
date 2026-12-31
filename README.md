@@ -1,7 +1,7 @@
 # A2RG MCP Bridge
 
 A2RG MCP Bridge connects MCP clients to an open Obsidian vault through a local
-desktop plugin. It exposes eight vault tools through Streamable HTTP MCP and
+desktop plugin. It exposes ten vault tools through Streamable HTTP MCP and
 keeps an optional Bun stdio process for filesystem fallback.
 
 Repository version: `1.0.16`.
@@ -15,7 +15,7 @@ Repository version: `1.0.16`.
 - **Public npm package** `@a2rg/obsidian-mcp`: Node stdio executable for
   plugin-first access and automatic filesystem fallback.
 - **Shared tool registry**: the plugin and stdio executable expose the same
-  eight tools and argument schemas.
+  ten tools and argument schemas.
 
 ## Architecture
 
@@ -110,6 +110,7 @@ The server exposes:
 - `get_file`
 - `write_file`
 - `append_file`
+- [`create_folder` and `move_file`](docs/TOOLS.md#create_folder) (unreleased, plugin required)
 - `delete_file`
 - `search_vault`
 - `get_linked_notes`

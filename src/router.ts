@@ -1,4 +1,4 @@
-import type { GraphNeighbor } from "./api.js";
+import type { ApiResponse, GraphNeighbor } from "./api.js";
 import type { McpVaultPort, RestApiPort } from "./ports.js";
 import type { FileItem } from "./vault.js";
 
@@ -55,6 +55,25 @@ export class HybridRouter {
     return { source: "filesystem" };
   }
 
+  async moveFile(path: string, destination: string): Promise<void> {
+    await this.runPluginOperation(() => this.api.moveFile(path, destination));
+  }
+
+  async createFolder(path: string): Promise<void> {
+    await this.runPluginOperation(() => this.api.createFolder(path));
+  }
+
+  private async runPluginOperation(request: () => Promise<ApiResponse<void>>): Promise<void> {
+    if (!this.preferRestApi) {
+      throw new Error("This operation requires the Obsidian plugin with REST enabled.");
+    }
+    const response = await request();
+    if (!response.ok) {
+      this.throwDefiniteApiError(response);
+      throw new Error("Could not confirm the operation. Check the vault and the Obsidian plugin connection.");
+    }
+  }
+
   async deleteFile(path: string): Promise<{ source: "api" | "filesystem" }> {
     if (this.preferRestApi) {
       const apiRes = await this.api.deleteFile(path);
@@ -65,8 +84,7 @@ export class HybridRouter {
       this.throwAmbiguousMutation(apiRes, "delete");
     }
 
-    await this.vault.deleteFile(path);
-    return { source: "filesystem" };
+    throw new Error("Moving files to the trash requires the Obsidian plugin.");
   }
 
   async listFiles(subDirectory: string = ""): Promise<FileItem[]> {
@@ -109,7 +127,7 @@ export class HybridRouter {
       }
       this.throwDefiniteApiError(apiRes);
     }
-    return [];
+    throw new Error("The Obsidian link graph is unavailable.");
   }
 
   async getActiveFile(): Promise<{ content: string } | null> {

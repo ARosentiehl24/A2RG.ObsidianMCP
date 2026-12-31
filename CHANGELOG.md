@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Added `create_folder` and `move_file` to both MCP transports through the
+  Obsidian plugin. Moving a note respects Obsidian's link update settings.
+
+### Changed
+
+- Require the plugin for `delete_file` to honor Obsidian's trash settings.
+- Generate MCP input schemas from Zod and use English tool messages.
+
+### Fixed
+
+- Report missing notes on deletion and distinguish unavailable graph data
+  from an empty set of links.
+
 ## 1.0.16 - 2026-12-07
 
 - Updated `cross-spawn` to 7.1.2 to address GHSA-ghv9-86vm-4v8m and

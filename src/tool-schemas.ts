@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const getActiveFileArgsSchema = z.object({}).strict();
+
 export const getFileArgsSchema = z.object({
   path: z.string().trim().min(1),
 }).strict();
@@ -12,6 +14,15 @@ export const writeFileArgsSchema = z.object({
 export const appendFileArgsSchema = z.object({
   path: z.string().trim().min(1),
   content: z.string(),
+}).strict();
+
+export const moveFileArgsSchema = z.object({
+  path: z.string().trim().min(1).describe("Current vault-relative Markdown or text file path"),
+  destination: z.string().trim().min(1).describe("New vault-relative path including the file extension"),
+}).strict();
+
+export const createFolderArgsSchema = z.object({
+  path: z.string().trim().min(1).describe("Vault-relative folder path"),
 }).strict();
 
 export const deleteFileArgsSchema = z.object({

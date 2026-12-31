@@ -25,6 +25,19 @@ class MemoryVault implements VaultPort {
     return true;
   }
 
+  async moveFile(path: string, destination: string): Promise<void> {
+    const content = this.files.get(path);
+    if (content === undefined || this.files.has(destination)) throw new Error("Invalid move");
+    this.files.set(destination, content);
+    this.files.delete(path);
+  }
+
+  readonly folders = new Set<string>();
+
+  async createFolder(path: string): Promise<void> {
+    this.folders.add(path);
+  }
+
   async deleteFile(relativePath: string): Promise<boolean> {
     return this.files.delete(relativePath);
   }
@@ -230,7 +243,7 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
       }),
     });
     assert.equal(write.status, 200);
-    assert.match(await write.text(), /Archivo guardado exitosamente/);
+    assert.match(await write.text(), /File saved/);
 
     const read = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
       method: "POST",
@@ -249,6 +262,48 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
     });
     assert.equal(read.status, 200);
     assert.match(await read.text(), /Hello MCP HTTP/);
+
+    const callTool = async (name: string, args: Record<string, string>) => {
+      const response = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 6,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      });
+      return response.text();
+    };
+    const path = "notes/mcp-http.md";
+    const destination = "archive/renamed.md";
+    assert.match(await callTool("create_folder", { path: "archive" }), /Folder available/);
+    assert.ok(vault.folders.has("archive"));
+    assert.match(await callTool("move_file", { path, destination }), /File moved/);
+    assert.equal(await vault.readFile(path), null);
+    assert.equal(await vault.readFile(destination), "Hello MCP HTTP");
+
+    const api = new ApiClient(`http://127.0.0.1:${address.port}`, "test-token", 1000, "", true);
+    assert.ok((await api.createFolder("notes")).ok);
+    assert.ok(vault.folders.has("notes"));
+    assert.ok((await api.moveFile(destination, path)).ok);
+    await vault.writeFile(destination, "Existing");
+    assert.equal((await api.moveFile(path, destination)).ok, false);
+    assert.equal(await vault.readFile(destination), "Existing");
+    assert.equal(await vault.readFile(path), "Hello MCP HTTP");
+
+    const missing = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 5,
+        method: "tools/call",
+        params: { name: "delete_file", arguments: { path: "missing.md" } },
+      }),
+    });
+    assert.match(await missing.text(), /File not found/);
   } finally {
     await bridge.stop();
   }

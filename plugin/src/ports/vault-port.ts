@@ -23,6 +23,8 @@ export interface VaultPort {
   readFile(relativePath: string): Promise<string | null>;
   writeFile(relativePath: string, content: string): Promise<boolean>;
   appendFile(relativePath: string, content: string): Promise<boolean>;
+  moveFile(path: string, destination: string): Promise<void>;
+  createFolder(path: string): Promise<void>;
   deleteFile(relativePath: string): Promise<boolean>;
   listFiles(directory?: string): Promise<VaultFileItem[]>;
   searchFiles(query: string, maxResults?: number): Promise<VaultSearchMatch[]>;
@@ -40,6 +42,8 @@ export type VaultOperationErrorCode =
   | "hidden_path"
   | "absolute_path"
   | "unsupported_extension"
+  | "file_not_found"
+  | "destination_exists"
   | "directory_not_found"
   | "folder_exists"
   | "cannot_create_folder";
