@@ -2,21 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
-## Unreleased
+## 1.0.17 - 2026-12-31
 
 ### Added
 
-- Added `get_vault_structure` for recursive folder and Markdown note listings.
-
-- Added `create_link` and `find_broken_links` using Obsidian’s link index.
-
-- Added `replace_text` with preview and stale edit detection.
-
-- Added `get_frontmatter`, `update_frontmatter` and `search_notes` for
-  Markdown properties, tags and recursive folder searches.
-
-- Added `create_folder` and `move_file` to both MCP transports through the
-  Obsidian plugin. Moving a note respects Obsidian's link update settings.
+- Expanded the MCP catalog from eight to 17 tools across both transports.
+- Create nested folders with `create_folder` and move or rename notes with
+  `move_file` using Obsidian's internal link preferences.
+- Read and edit YAML properties with `get_frontmatter` and `update_frontmatter`.
+  Filter notes by folder, tags and typed properties with `search_notes`.
+- Preview literal replacements with `replace_text`. Applying an edit requires
+  a matching preview token and rejects changes to the note or arguments.
+- Connect notes with `create_link` and locate unresolved internal references
+  with `find_broken_links`.
+- Explore folders and Markdown notes with `get_vault_structure`, including
+  depth and entry limits for large vaults.
 
 ### Changed
 

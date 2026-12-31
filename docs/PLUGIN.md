@@ -2,7 +2,7 @@
 
 Community plugin ID: `mcp-vault-connector`
 
-Current manifest version: `1.0.16`
+Current manifest version: `1.0.17`
 
 ## Responsibilities
 

@@ -4,7 +4,7 @@ A2RG MCP Bridge connects MCP clients to an open Obsidian vault through a local
 desktop plugin. It exposes seventeen vault tools through Streamable HTTP MCP and
 keeps an optional Bun stdio process for filesystem fallback.
 
-Repository version: `1.0.16`.
+Repository version: `1.0.17`.
 
 ## Components
 

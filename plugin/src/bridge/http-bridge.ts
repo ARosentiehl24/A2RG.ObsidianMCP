@@ -441,7 +441,7 @@ export class HttpBridge {
     const server = new McpServer(
       {
         name: "@a2rg/obsidian-mcp",
-        version: "1.0.16",
+        version: "1.0.17",
       },
       {
         capabilities: {

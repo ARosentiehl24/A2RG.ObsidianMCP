@@ -3,7 +3,7 @@
 This guide configures Streamable HTTP MCP first. The stdio executable is only
 an optional fallback.
 
-Repository version: `1.0.16`.
+Repository version: `1.0.17`.
 
 ## 1. Requirements
 
