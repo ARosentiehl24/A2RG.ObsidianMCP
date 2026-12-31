@@ -102,8 +102,8 @@ export class ObsidianVaultAdapter implements VaultPort {
     const content = await this.app.vault.read(this.markdownFile(path));
     const info = getFrontMatterInfo(content);
     if (!info.exists) return {};
-    const data = parseYaml(info.frontmatter) ?? {};
-    if (typeof data !== "object" || Array.isArray(data)) {
+    const data: unknown = parseYaml(info.frontmatter) ?? {};
+    if (!isFrontmatter(data)) {
       throw new Error("Expected a YAML mapping");
     }
     return data;
@@ -111,7 +111,7 @@ export class ObsidianVaultAdapter implements VaultPort {
 
   async updateFrontmatter({ path, properties, remove }: FrontmatterUpdate): Promise<Frontmatter> {
     const file = this.markdownFile(path);
-    await this.app.fileManager.processFrontMatter(file, data => {
+    await this.app.fileManager.processFrontMatter(file, (data: Frontmatter) => {
       for (const key of remove ?? []) delete data[key];
       Object.assign(data, properties);
     });
@@ -323,4 +323,8 @@ export class ObsidianVaultAdapter implements VaultPort {
       await this.app.vault.createFolder(normalizePath(current));
     }
   }
+}
+
+function isFrontmatter(value: unknown): value is Frontmatter {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
