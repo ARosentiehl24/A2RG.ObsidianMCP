@@ -1,7 +1,11 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
 import { z } from "zod";
 import {
   appendFileArgsSchema,
   moveFileArgsSchema,
+  getFrontmatterArgsSchema,
+  updateFrontmatterArgsSchema,
+  searchNotesArgsSchema,
   createFolderArgsSchema,
   deleteFileArgsSchema,
   getActiveFileArgsSchema,
@@ -30,6 +34,9 @@ export interface McpToolRouter {
   writeFile(path: string, content: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
   appendFile(path: string, content: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
   moveFile(path: string, destination: string): Promise<void>;
+  getFrontmatter(args: { path: string }): Promise<Frontmatter>;
+  updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter>;
+  searchNotes(args: NoteFilters): Promise<string[]>;
   createFolder(path: string): Promise<void>;
   deleteFile(path: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
   listFiles(directory?: string): Promise<Array<{ path: string; name: string; isDirectory: boolean; size?: number; mtime?: number }>>;
@@ -59,6 +66,21 @@ export class McpToolRegistry {
       name: "move_file",
       description: "Move or rename a Markdown or text note through Obsidian without overwriting an existing file. The destination folder must exist.",
       inputSchema: inputSchema(moveFileArgsSchema),
+    },
+    {
+      name: "get_frontmatter",
+      description: "Read Markdown note properties as JSON. A note without frontmatter returns an empty object.",
+      inputSchema: inputSchema(getFrontmatterArgsSchema),
+    },
+    {
+      name: "update_frontmatter",
+      description: "Set or remove selected YAML properties while preserving other properties and the note body.",
+      inputSchema: inputSchema(updateFrontmatterArgsSchema),
+    },
+    {
+      name: "search_notes",
+      description: "Find Markdown paths matching all tags, exact property values and a recursive folder filter. Returns up to 20 paths by default.",
+      inputSchema: inputSchema(searchNotesArgsSchema),
     },
     {
       name: "create_folder",
@@ -115,6 +137,18 @@ export class McpToolRegistry {
         const { path, destination } = moveFileArgsSchema.parse(args);
         await this.router.moveFile(path, destination);
         return this.text(`File moved to ${destination}.`);
+      },
+      get_frontmatter: async (args) => {
+        const result = await this.router.getFrontmatter(getFrontmatterArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
+      },
+      update_frontmatter: async (args) => {
+        const result = await this.router.updateFrontmatter(updateFrontmatterArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
+      },
+      search_notes: async (args) => {
+        const result = await this.router.searchNotes(searchNotesArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
       },
       create_folder: async (args) => {
         const { path } = createFolderArgsSchema.parse(args);

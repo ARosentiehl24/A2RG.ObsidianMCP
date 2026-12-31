@@ -128,6 +128,9 @@ The client should discover:
 - `move_file`
 - `delete_file`
 - `search_vault`
+- `get_frontmatter`
+- `update_frontmatter`
+- `search_notes`
 - `get_linked_notes`
 - `list_files`
 - `get_active_file`

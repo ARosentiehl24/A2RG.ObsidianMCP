@@ -105,6 +105,9 @@ local-only infrastructure:
 | `GET` | `/active` | Read the active Obsidian file. |
 | `GET` | `/list` | List a vault directory. |
 | `GET` | `/search` | Search Markdown files. |
+| `POST` | `/frontmatter/read` | Read note properties. |
+| `POST` | `/frontmatter/update` | Set or remove properties. |
+| `POST` | `/notes/search` | Filter notes by folder, tags and properties. |
 | `GET` | `/graph` | Read resolved link neighbors. |
 | `POST` | `/folder` | Create a folder and its parents (`path`). |
 | `POST` | `/move` | Move or rename a note (`path`, `destination`). |

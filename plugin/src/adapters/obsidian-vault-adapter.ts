@@ -1,5 +1,9 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "../../../src/tool-schemas.js";
 import {
   App,
+  getAllTags,
+  getFrontMatterInfo,
+  parseYaml,
   normalizePath,
   Plugin,
   TFile,
@@ -83,6 +87,60 @@ export class ObsidianVaultAdapter implements VaultPort {
 
     this.searchService.clearResultCache();
     return true;
+  }
+
+  private markdownFile(path: string): TFile {
+    const file = this.app.vault.getAbstractFileByPath(normalizeNoteRelativePath(path));
+    if (!(file instanceof TFile) || file.extension.toLowerCase() !== "md") {
+      throw new VaultOperationError("file_not_found", "Markdown note not found");
+    }
+    return file;
+  }
+
+  async getFrontmatter({ path }: { path: string }): Promise<Frontmatter> {
+    const content = await this.app.vault.read(this.markdownFile(path));
+    const info = getFrontMatterInfo(content);
+    if (!info.exists) return {};
+    const data = parseYaml(info.frontmatter) ?? {};
+    if (typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("Expected a YAML mapping");
+    }
+    return data;
+  }
+
+  async updateFrontmatter({ path, properties, remove }: FrontmatterUpdate): Promise<Frontmatter> {
+    const file = this.markdownFile(path);
+    await this.app.fileManager.processFrontMatter(file, data => {
+      for (const key of remove ?? []) delete data[key];
+      Object.assign(data, properties);
+    });
+    this.searchService.clearResultCache();
+    return this.getFrontmatter({ path: file.path });
+  }
+
+  async searchNotes({ folder, tags, properties, limit = 20 }: NoteFilters): Promise<string[]> {
+    const prefix = folder ? normalizeRelativePath(folder) + "/" : "";
+    const requiredTags = tags?.map(tag => tag.replace(/^#/, "").toLowerCase()) ?? [];
+    const filters = Object.entries(properties ?? {});
+    const results: string[] = [];
+    const files = this.app.vault.getMarkdownFiles().filter(file => file.path.startsWith(prefix));
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    for (const file of files) {
+      const cache = this.app.metadataCache.getFileCache(file);
+      if (requiredTags.length) {
+        if (!cache) continue;
+        const indexed = new Set(getAllTags(cache)?.map(tag => tag.slice(1).toLowerCase()));
+        if (!requiredTags.every(tag => indexed.has(tag))) continue;
+      }
+      if (filters.length) {
+        const data = cache?.frontmatter;
+        if (!data || !filters.every(([key, value]) =>
+          Object.prototype.hasOwnProperty.call(data, key) && JSON.stringify(data[key]) === JSON.stringify(value))) continue;
+      }
+      results.push(file.path);
+      if (results.length >= limit) break;
+    }
+    return results;
   }
 
   async createFolder(path: string): Promise<void> {

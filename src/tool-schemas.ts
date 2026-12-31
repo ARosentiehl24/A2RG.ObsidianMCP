@@ -44,3 +44,33 @@ export const getLinkedNotesArgsSchema = z.object({
   depth: z.number().int().min(1).max(3).optional(),
   limit: z.number().int().min(1).max(100).optional(),
 }).strict();
+
+const notePath = z.string().trim().regex(/\.md$/i, "Expected a Markdown note path");
+const propertyName = z.string().min(1).refine(
+  key => !["__proto__", "constructor", "prototype"].includes(key),
+  "Reserved property name",
+);
+const properties = z.record(propertyName, z.unknown());
+
+export const getFrontmatterArgsSchema = z.object({ path: notePath }).strict();
+
+export const updateFrontmatterArgsSchema = z.object({
+  path: notePath,
+  properties: properties.describe("Top-level properties to set. Existing keys are replaced.").optional(),
+  remove: z.array(propertyName).describe("Property names to delete").optional(),
+}).strict().refine(args => Object.keys(args.properties ?? {}).length || args.remove?.length,
+  "Provide properties to set or keys to remove")
+  .refine(args => !args.remove?.some(key => Object.prototype.hasOwnProperty.call(args.properties ?? {}, key)),
+    "Cannot set and remove the same property");
+
+export const searchNotesArgsSchema = z.object({
+  folder: z.string().trim().min(1).optional(),
+  tags: z.array(z.string().trim().min(1)).optional(),
+  properties: properties.optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+}).strict().refine(args => args.folder || args.tags?.length || Object.keys(args.properties ?? {}).length,
+  "Provide a folder, tags, or properties");
+
+export type FrontmatterUpdate = z.infer<typeof updateFrontmatterArgsSchema>;
+export type NoteFilters = z.infer<typeof searchNotesArgsSchema>;
+export type Frontmatter = Record<string, unknown>;

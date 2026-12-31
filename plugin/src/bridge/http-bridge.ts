@@ -1,4 +1,10 @@
-import { createFolderArgsSchema, moveFileArgsSchema } from "../../../src/tool-schemas";
+import {
+  getFrontmatterArgsSchema,
+  updateFrontmatterArgsSchema,
+  searchNotesArgsSchema,
+  createFolderArgsSchema,
+  moveFileArgsSchema,
+} from "../../../src/tool-schemas";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer as createHttpServer, IncomingMessage, Server, ServerResponse } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -231,6 +237,36 @@ export class HttpBridge {
         return;
       }
 
+      if (method === "POST" && url.pathname === "/frontmatter/read") {
+        const args = getFrontmatterArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: args.error.message });
+          return;
+        }
+        this.sendJson(response, 200, await this.options.vault.getFrontmatter(args.data));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/frontmatter/update") {
+        const args = updateFrontmatterArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: args.error.message });
+          return;
+        }
+        this.sendJson(response, 200, await this.options.vault.updateFrontmatter(args.data));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/notes/search") {
+        const args = searchNotesArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: args.error.message });
+          return;
+        }
+        this.sendJson(response, 200, await this.options.vault.searchNotes(args.data));
+        return;
+      }
+
       if (method === "POST" && url.pathname === "/folder") {
         const args = createFolderArgsSchema.safeParse(await this.readJsonBody(request));
         if (!args.success) {
@@ -437,6 +473,9 @@ export class HttpBridge {
         return { source: "obsidian" };
       },
       moveFile: (path, destination) => this.options.vault.moveFile(path, destination),
+      getFrontmatter: (args) => this.options.vault.getFrontmatter(args),
+      updateFrontmatter: (args) => this.options.vault.updateFrontmatter(args),
+      searchNotes: (args) => this.options.vault.searchNotes(args),
       createFolder: (path) => this.options.vault.createFolder(path),
       deleteFile: async (path) => {
         if (!await this.options.vault.deleteFile(path)) {

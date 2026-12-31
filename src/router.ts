@@ -1,3 +1,4 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
 import type { ApiResponse, GraphNeighbor } from "./api.js";
 import type { McpVaultPort, RestApiPort } from "./ports.js";
 import type { FileItem } from "./vault.js";
@@ -59,11 +60,23 @@ export class HybridRouter {
     await this.runPluginOperation(() => this.api.moveFile(path, destination));
   }
 
+  async getFrontmatter(args: { path: string }): Promise<Frontmatter> {
+    return this.runPluginOperation(() => this.api.getFrontmatter(args));
+  }
+
+  async updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter> {
+    return this.runPluginOperation(() => this.api.updateFrontmatter(args));
+  }
+
+  async searchNotes(args: NoteFilters): Promise<string[]> {
+    return this.runPluginOperation(() => this.api.searchNotes(args));
+  }
+
   async createFolder(path: string): Promise<void> {
     await this.runPluginOperation(() => this.api.createFolder(path));
   }
 
-  private async runPluginOperation(request: () => Promise<ApiResponse<void>>): Promise<void> {
+  private async runPluginOperation<T>(request: () => Promise<ApiResponse<T>>): Promise<T> {
     if (!this.preferRestApi) {
       throw new Error("This operation requires the Obsidian plugin with REST enabled.");
     }
@@ -72,6 +85,7 @@ export class HybridRouter {
       this.throwDefiniteApiError(response);
       throw new Error("Could not confirm the operation. Check the vault and the Obsidian plugin connection.");
     }
+    return response.data as T;
   }
 
   async deleteFile(path: string): Promise<{ source: "api" | "filesystem" }> {

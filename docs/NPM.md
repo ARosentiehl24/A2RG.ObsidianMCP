@@ -210,6 +210,9 @@ These operations require the running plugin and REST access from stdio:
 - `delete_file`
 
 - `get_active_file`
+- `get_frontmatter`
+- `update_frontmatter`
+- `search_notes`
 - `get_linked_notes`
 
 These tools are filesystem-capable:

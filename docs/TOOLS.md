@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server exposes ten tools through Streamable HTTP at `/mcp` and
+The MCP server exposes thirteen tools through Streamable HTTP at `/mcp` and
 through the optional stdio executable. Relative paths are vault-relative, not
 absolute filesystem paths.
 
@@ -150,6 +150,38 @@ npm run benchmark:search -- 100000
 The benchmark measures initial indexing, cold and warm queries, incremental
 indexing of 1000 documents, snapshot size, precision, recall, heap and RSS.
 
+## `get_frontmatter`
+
+Read the YAML properties of a Markdown note as JSON. A note without YAML
+returns an empty object. All three metadata tools require the plugin.
+
+```json
+{"name":"get_frontmatter","arguments":{"path":"Tasks/Plan.md"}}
+```
+
+## `update_frontmatter`
+
+Set top-level properties and optionally remove keys in one Obsidian edit.
+Omitted keys and the note body are preserved. Arrays replace the entire old
+value. Use `remove` to delete a key. A key cannot appear in both arguments.
+Obsidian may reformat YAML.
+
+```json
+{"name":"update_frontmatter","arguments":{"path":"Tasks/Plan.md","properties":{"done":false,"tags":["work"]},"remove":["priority"]}}
+```
+
+## `search_notes`
+
+Supply at least one filter. All filters must match. The folder includes
+subfolders. Tags match case-insensitively with or without a leading hash,
+including inline tags. Property values must match exactly, including type.
+Results are sorted vault-relative paths. The default limit is 20 (1–100).
+Obsidian's metadata index may briefly lag behind edits.
+
+```json
+{"name":"search_notes","arguments":{"folder":"Tasks","tags":["work"],"properties":{"done":false},"limit":10}}
+```
+
 ## `get_linked_notes`
 
 Returns notes connected through Obsidian's resolved internal-link graph.
@@ -238,6 +270,7 @@ Obsidian closed or bridge unavailable
 | `create_folder` | Plugin required. |
 | `move_file` | Plugin required. |
 | `delete_file` | Plugin required. |
+| `get_frontmatter`, `update_frontmatter`, `search_notes` | Plugin required. |
 | `get_linked_notes` | Return a graph unavailable error. |
 | `get_active_file` | No fallback. |
 

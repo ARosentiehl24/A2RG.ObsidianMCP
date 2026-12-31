@@ -6,6 +6,9 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Added `get_frontmatter`, `update_frontmatter` and `search_notes` for
+  Markdown properties, tags and recursive folder searches.
+
 - Added `create_folder` and `move_file` to both MCP transports through the
   Obsidian plugin. Moving a note respects Obsidian's link update settings.
 

@@ -1,3 +1,4 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "../src/tool-schemas.js";
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { ApiClient } from "../src/api";
@@ -33,6 +34,23 @@ class MemoryVault implements VaultPort {
   }
 
   readonly folders = new Set<string>();
+
+  private metadata: Frontmatter = {};
+
+  async getFrontmatter(): Promise<Frontmatter> {
+    return this.metadata;
+  }
+
+  async updateFrontmatter({ properties, remove }: FrontmatterUpdate): Promise<Frontmatter> {
+    Object.assign(this.metadata, properties);
+    for (const key of remove ?? []) delete this.metadata[key];
+    return this.metadata;
+  }
+
+  async searchNotes(filters: NoteFilters): Promise<string[]> {
+    return filters.folder === "notes" && filters.tags?.includes("work")
+      && filters.properties?.done === false ? ["notes/mcp-http.md"] : [];
+  }
 
   async createFolder(path: string): Promise<void> {
     this.folders.add(path);
@@ -292,6 +310,16 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
     assert.equal((await api.moveFile(path, destination)).ok, false);
     assert.equal(await vault.readFile(destination), "Existing");
     assert.equal(await vault.readFile(path), "Hello MCP HTTP");
+
+    const properties = { done: false, priority: 2 };
+    assert.match(await callTool("update_frontmatter", { path, properties }), /priority/);
+    assert.deepEqual((await api.getFrontmatter({ path })).data, properties);
+    const filters = { folder: "notes", tags: ["work"], properties: { done: false } };
+    assert.deepEqual((await api.searchNotes(filters)).data, [path]);
+    assert.match(await callTool("search_notes", filters), /mcp-http/);
+    assert.deepEqual((await api.updateFrontmatter({ path, remove: ["priority"] })).data, { done: false });
+    assert.match(await callTool("get_frontmatter", { path }), /done/);
+    assert.match(await callTool("update_frontmatter", { path }), /Provide properties/);
 
     const missing = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
       method: "POST",

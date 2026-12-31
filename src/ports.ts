@@ -1,3 +1,4 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
 import type { ApiResponse, GraphNeighbor } from "./api.js";
 import type { FileItem } from "./vault.js";
 
@@ -6,6 +7,9 @@ export interface RestApiPort {
   putFile(path: string, content: string): Promise<ApiResponse<void>>;
   appendFile(path: string, content: string): Promise<ApiResponse<void>>;
   moveFile(path: string, destination: string): Promise<ApiResponse<void>>;
+  getFrontmatter(args: { path: string }): Promise<ApiResponse<Frontmatter>>;
+  updateFrontmatter(args: FrontmatterUpdate): Promise<ApiResponse<Frontmatter>>;
+  searchNotes(args: NoteFilters): Promise<ApiResponse<string[]>>;
   createFolder(path: string): Promise<ApiResponse<void>>;
   deleteFile(path: string): Promise<ApiResponse<void>>;
   listFiles(directory?: string): Promise<ApiResponse<{ path: string; name: string; isDirectory: boolean; size?: number; mtime?: number }[]>>;

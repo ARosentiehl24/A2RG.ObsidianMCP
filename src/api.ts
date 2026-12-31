@@ -1,3 +1,4 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
 import { randomUUID } from "node:crypto";
 import { HttpTransport } from "./http-transport.js";
 
@@ -85,6 +86,30 @@ export class ApiClient {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ path, destination }),
+    });
+  }
+
+  async getFrontmatter(args: { path: string }): Promise<ApiResponse<Frontmatter>> {
+    return this.request<Frontmatter>("/frontmatter/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    });
+  }
+
+  async updateFrontmatter(args: FrontmatterUpdate): Promise<ApiResponse<Frontmatter>> {
+    return this.request<Frontmatter>("/frontmatter/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    });
+  }
+
+  async searchNotes(args: NoteFilters): Promise<ApiResponse<string[]>> {
+    return this.request<string[]>("/notes/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args),
     });
   }
 

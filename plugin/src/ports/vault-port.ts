@@ -1,3 +1,4 @@
+import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "../../../src/tool-schemas.js";
 export interface VaultFileItem {
   path: string;
   name: string;
@@ -24,6 +25,9 @@ export interface VaultPort {
   writeFile(relativePath: string, content: string): Promise<boolean>;
   appendFile(relativePath: string, content: string): Promise<boolean>;
   moveFile(path: string, destination: string): Promise<void>;
+  getFrontmatter(args: { path: string }): Promise<Frontmatter>;
+  updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter>;
+  searchNotes(args: NoteFilters): Promise<string[]>;
   createFolder(path: string): Promise<void>;
   deleteFile(relativePath: string): Promise<boolean>;
   listFiles(directory?: string): Promise<VaultFileItem[]>;
