@@ -1,4 +1,4 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import type { ApiResponse, GraphNeighbor } from "./api.js";
 import type { FileItem } from "./vault.js";
 
@@ -9,6 +9,8 @@ export interface RestApiPort {
   moveFile(path: string, destination: string): Promise<ApiResponse<void>>;
   getFrontmatter(args: { path: string }): Promise<ApiResponse<Frontmatter>>;
   updateFrontmatter(args: FrontmatterUpdate): Promise<ApiResponse<Frontmatter>>;
+  createLink(args: CreateLinkArgs): Promise<ApiResponse<CreateLinkResult>>;
+  findBrokenLinks(args: FindBrokenLinksArgs): Promise<ApiResponse<BrokenLink[]>>;
   replaceText(args: ReplaceTextArgs): Promise<ApiResponse<ReplaceTextResult>>;
   searchNotes(args: NoteFilters): Promise<ApiResponse<string[]>>;
   createFolder(path: string): Promise<ApiResponse<void>>;

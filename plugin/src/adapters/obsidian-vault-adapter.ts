@@ -1,5 +1,5 @@
 import { planReplacement } from "../services/note-replacement";
-import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "../../../src/tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "../../../src/tool-schemas.js";
 import {
   App,
   getAllTags,
@@ -117,6 +117,43 @@ export class ObsidianVaultAdapter implements VaultPort {
     });
     this.searchService.clearResultCache();
     return this.getFrontmatter({ path: file.path });
+  }
+
+  async createLink(args: CreateLinkArgs): Promise<CreateLinkResult> {
+    const source = this.markdownFile(args.source);
+    const target = this.markdownFile(args.target);
+    if (source.path === target.path) throw new Error("Choose two different notes");
+    const link = this.app.fileManager.generateMarkdownLink(target, source.path);
+    const cache = this.app.metadataCache;
+    if (cache.resolvedLinks[source.path]?.[target.path]) {
+      return { created: false, link };
+    }
+
+    let created = false;
+    await this.app.vault.process(source, content => {
+      if (content.split(/\r?\n/).some(line => line.trim() === link)) return content;
+      const newline = content.includes("\r\n") ? "\r\n" : "\n";
+      const separator = content && !content.endsWith("\n") ? newline : "";
+      created = true;
+      return content + separator + link + newline;
+    });
+    if (created) this.searchService.clearResultCache();
+    return { created, link };
+  }
+
+  async findBrokenLinks({ path, limit = 100 }: FindBrokenLinksArgs): Promise<BrokenLink[]> {
+    const unresolved = this.app.metadataCache.unresolvedLinks;
+    const sources = path ? [this.markdownFile(path).path] : Object.keys(unresolved).sort();
+    const results: BrokenLink[] = [];
+    for (const source of sources) {
+      if (!source.endsWith(".md")) continue;
+      for (const [target, count] of Object.entries(unresolved[source] ?? {})) {
+        if (count < 1) continue;
+        results.push({ source, target, count });
+        if (results.length >= limit) return results;
+      }
+    }
+    return results;
   }
 
   async replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult> {

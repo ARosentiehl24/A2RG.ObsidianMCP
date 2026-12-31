@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server exposes fourteen tools through Streamable HTTP at `/mcp` and
+The MCP server exposes sixteen tools through Streamable HTTP at `/mcp` and
 through the optional stdio executable. Relative paths are vault-relative, not
 absolute filesystem paths.
 
@@ -170,6 +170,31 @@ Obsidian may reformat YAML.
 {"name":"update_frontmatter","arguments":{"path":"Tasks/Plan.md","properties":{"done":false,"tags":["work"]},"remove":["priority"]}}
 ```
 
+## `create_link`
+
+Append a link on its own line at the end of the source note. Both paths must
+identify distinct, existing Markdown notes in the vault. Obsidian chooses the
+link format according to the vault settings. The result includes `link` and
+`created`. An indexed link to the target or an identical standalone link
+returns `created: false`. This operation requires the plugin.
+
+```json
+{"name":"create_link","arguments":{"source":"Projects/Plan.md","target":"People/Alex.md"}}
+```
+
+## `find_broken_links`
+
+Inspect one Markdown note or omit `path` to scan the vault. Each result
+contains the source path, unresolved target and occurrence count. The limit
+defaults to 100 source-target pairs and accepts 1–500. The plugin reads
+Obsidian's metadata index, which may briefly lag behind edits. This checks
+missing internal destinations only. External URLs and headings within existing
+notes are outside the scan.
+
+```json
+{"name":"find_broken_links","arguments":{"path":"Projects/Plan.md","limit":50}}
+```
+
 ## `replace_text`
 
 Preview a literal, case-sensitive replacement in one Markdown note through the
@@ -286,6 +311,7 @@ Obsidian closed or bridge unavailable
 | `create_folder` | Plugin required. |
 | `move_file` | Plugin required. |
 | `delete_file` | Plugin required. |
+| `create_link`, `find_broken_links` | Plugin required. |
 | `replace_text`, `get_frontmatter`, `update_frontmatter`, `search_notes` | Plugin required. |
 | `get_linked_notes` | Return a graph unavailable error. |
 | `get_active_file` | No fallback. |

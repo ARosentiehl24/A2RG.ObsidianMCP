@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Added `create_link` and `find_broken_links` using Obsidian’s link index.
+
 - Added `replace_text` with preview and stale edit detection.
 
 - Added `get_frontmatter`, `update_frontmatter` and `search_notes` for

@@ -212,6 +212,8 @@ These operations require the running plugin and REST access from stdio:
 - `get_active_file`
 - `get_frontmatter`
 - `update_frontmatter`
+- `create_link`
+- `find_broken_links`
 - `replace_text`
 - `search_notes`
 - `get_linked_notes`

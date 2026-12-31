@@ -1,4 +1,4 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import type { ApiResponse, GraphNeighbor } from "./api.js";
 import type { McpVaultPort, RestApiPort } from "./ports.js";
 import type { FileItem } from "./vault.js";
@@ -66,6 +66,14 @@ export class HybridRouter {
 
   async updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter> {
     return this.runPluginOperation(() => this.api.updateFrontmatter(args));
+  }
+
+  async createLink(args: CreateLinkArgs): Promise<CreateLinkResult> {
+    return this.runPluginOperation(() => this.api.createLink(args));
+  }
+
+  async findBrokenLinks(args: FindBrokenLinksArgs): Promise<BrokenLink[]> {
+    return this.runPluginOperation(() => this.api.findBrokenLinks(args));
   }
 
   async replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult> {

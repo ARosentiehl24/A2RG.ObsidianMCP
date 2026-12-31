@@ -1,10 +1,12 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import { z } from "zod";
 import {
   appendFileArgsSchema,
   moveFileArgsSchema,
   getFrontmatterArgsSchema,
   updateFrontmatterArgsSchema,
+  createLinkArgsSchema,
+  findBrokenLinksArgsSchema,
   replaceTextArgsSchema,
   searchNotesArgsSchema,
   createFolderArgsSchema,
@@ -37,6 +39,8 @@ export interface McpToolRouter {
   moveFile(path: string, destination: string): Promise<void>;
   getFrontmatter(args: { path: string }): Promise<Frontmatter>;
   updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter>;
+  createLink(args: CreateLinkArgs): Promise<CreateLinkResult>;
+  findBrokenLinks(args: FindBrokenLinksArgs): Promise<BrokenLink[]>;
   replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult>;
   searchNotes(args: NoteFilters): Promise<string[]>;
   createFolder(path: string): Promise<void>;
@@ -78,6 +82,16 @@ export class McpToolRegistry {
       name: "update_frontmatter",
       description: "Set or remove selected YAML properties while preserving other properties and the note body.",
       inputSchema: inputSchema(updateFrontmatterArgsSchema),
+    },
+    {
+      name: "create_link",
+      description: "Append an internal link between two existing Markdown notes using Obsidian link preferences. Skip existing links.",
+      inputSchema: inputSchema(createLinkArgsSchema),
+    },
+    {
+      name: "find_broken_links",
+      description: "List unresolved internal targets and occurrence counts for one note or the vault. Defaults to 100 results.",
+      inputSchema: inputSchema(findBrokenLinksArgsSchema),
     },
     {
       name: "replace_text",
@@ -151,6 +165,14 @@ export class McpToolRegistry {
       },
       update_frontmatter: async (args) => {
         const result = await this.router.updateFrontmatter(updateFrontmatterArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
+      },
+      create_link: async (args) => {
+        const result = await this.router.createLink(createLinkArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
+      },
+      find_broken_links: async (args) => {
+        const result = await this.router.findBrokenLinks(findBrokenLinksArgsSchema.parse(args ?? {}));
         return this.text(JSON.stringify(result, null, 2));
       },
       replace_text: async (args) => {

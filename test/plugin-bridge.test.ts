@@ -1,5 +1,5 @@
 import { planReplacement } from "../plugin/src/services/note-replacement";
-import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "../src/tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "../src/tool-schemas.js";
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { ApiClient } from "../src/api";
@@ -46,6 +46,19 @@ class MemoryVault implements VaultPort {
     Object.assign(this.metadata, properties);
     for (const key of remove ?? []) delete this.metadata[key];
     return this.metadata;
+  }
+
+  async createLink({ source, target }: CreateLinkArgs): Promise<CreateLinkResult> {
+    const link = "[[" + target.slice(0, -3) + "]]";
+    const content = this.files.get(source);
+    if (content === undefined || !this.files.has(target)) throw new Error("Note not found");
+    const created = !content.includes(link);
+    if (created) this.files.set(source, content + "\n" + link);
+    return { created, link };
+  }
+
+  async findBrokenLinks({ path }: FindBrokenLinksArgs): Promise<BrokenLink[]> {
+    return path ? [{ source: path, target: "Missing", count: 2 }] : [];
   }
 
   async replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult> {
@@ -342,6 +355,14 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
     assert.ok((await api.replaceText(apply)).data?.applied);
     assert.equal(await vault.readFile(path), "Welcome MCP HTTP");
     assert.equal((await api.replaceText(apply)).ok, false);
+
+    const linkArgs = { source: path, target: destination };
+    assert.match(await callTool("create_link", linkArgs), /renamed/);
+    assert.equal((await api.createLink(linkArgs)).data?.created, false);
+    assert.match(await callTool("find_broken_links", { path }), /Missing/);
+    assert.deepEqual((await api.findBrokenLinks({ path })).data, [
+      { source: path, target: "Missing", count: 2 },
+    ]);
 
     const missing = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
       method: "POST",

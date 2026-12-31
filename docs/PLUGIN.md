@@ -107,6 +107,8 @@ local-only infrastructure:
 | `GET` | `/search` | Search Markdown files. |
 | `POST` | `/frontmatter/read` | Read note properties. |
 | `POST` | `/frontmatter/update` | Set or remove properties. |
+| `POST` | `/links/create` | Append a note link. |
+| `POST` | `/links/broken` | List unresolved internal links. |
 | `POST` | `/notes/replace` | Preview or apply literal note replacements. |
 | `POST` | `/notes/search` | Filter notes by folder, tags and properties. |
 | `GET` | `/graph` | Read resolved link neighbors. |

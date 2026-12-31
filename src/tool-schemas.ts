@@ -91,3 +91,25 @@ export interface ReplaceTextResult {
   matches: Array<{ line: number; before: string; after: string }>;
   previewToken?: string;
 }
+
+export const createLinkArgsSchema = z.object({
+  source: notePath.describe("Vault-relative Markdown note to append to"),
+  target: notePath.describe("Existing vault-relative Markdown destination"),
+}).strict().refine(args => args.source !== args.target, "Choose two different notes");
+
+export const findBrokenLinksArgsSchema = z.object({
+  path: notePath.describe("Source note to inspect. Omit to scan the vault.").optional(),
+  limit: z.number().int().min(1).max(500).optional(),
+}).strict();
+
+export type CreateLinkArgs = z.infer<typeof createLinkArgsSchema>;
+export type FindBrokenLinksArgs = z.infer<typeof findBrokenLinksArgsSchema>;
+export interface CreateLinkResult {
+  created: boolean;
+  link: string;
+}
+export interface BrokenLink {
+  source: string;
+  target: string;
+  count: number;
+}
