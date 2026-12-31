@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Added `replace_text` with preview and stale edit detection.
+
 - Added `get_frontmatter`, `update_frontmatter` and `search_notes` for
   Markdown properties, tags and recursive folder searches.
 

@@ -1,4 +1,4 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import { randomUUID } from "node:crypto";
 import { HttpTransport } from "./http-transport.js";
 
@@ -99,6 +99,14 @@ export class ApiClient {
 
   async updateFrontmatter(args: FrontmatterUpdate): Promise<ApiResponse<Frontmatter>> {
     return this.request<Frontmatter>("/frontmatter/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(args),
+    });
+  }
+
+  async replaceText(args: ReplaceTextArgs): Promise<ApiResponse<ReplaceTextResult>> {
+    return this.request<ReplaceTextResult>("/notes/replace", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(args),

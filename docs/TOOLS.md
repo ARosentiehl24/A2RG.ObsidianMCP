@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server exposes thirteen tools through Streamable HTTP at `/mcp` and
+The MCP server exposes fourteen tools through Streamable HTTP at `/mcp` and
 through the optional stdio executable. Relative paths are vault-relative, not
 absolute filesystem paths.
 
@@ -170,6 +170,22 @@ Obsidian may reformat YAML.
 {"name":"update_frontmatter","arguments":{"path":"Tasks/Plan.md","properties":{"done":false,"tags":["work"]},"remove":["priority"]}}
 ```
 
+## `replace_text`
+
+Preview a literal, case-sensitive replacement in one Markdown note through the
+plugin. The search includes YAML and code blocks. Use an empty replacement to
+delete text. The first call leaves the note untouched.
+
+```json
+{"name":"replace_text","arguments":{"path":"Tasks/Plan.md","search":"Draft","replacement":"Final"}}
+```
+
+Review `count` and up to 20 individual before/after samples with one-based line
+numbers. Samples show up to 200 characters of each matched and replacement
+string. To apply all non-overlapping matches, repeat the arguments with the
+returned `previewToken`. A changed note or changed arguments require a fresh
+preview. No token is returned for zero matches or identical text.
+
 ## `search_notes`
 
 Supply at least one filter. All filters must match. The folder includes
@@ -270,7 +286,7 @@ Obsidian closed or bridge unavailable
 | `create_folder` | Plugin required. |
 | `move_file` | Plugin required. |
 | `delete_file` | Plugin required. |
-| `get_frontmatter`, `update_frontmatter`, `search_notes` | Plugin required. |
+| `replace_text`, `get_frontmatter`, `update_frontmatter`, `search_notes` | Plugin required. |
 | `get_linked_notes` | Return a graph unavailable error. |
 | `get_active_file` | No fallback. |
 

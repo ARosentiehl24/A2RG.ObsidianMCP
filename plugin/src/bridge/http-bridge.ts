@@ -1,6 +1,7 @@
 import {
   getFrontmatterArgsSchema,
   updateFrontmatterArgsSchema,
+  replaceTextArgsSchema,
   searchNotesArgsSchema,
   createFolderArgsSchema,
   moveFileArgsSchema,
@@ -257,6 +258,15 @@ export class HttpBridge {
         return;
       }
 
+      if (method === "POST" && url.pathname === "/notes/replace") {
+        const args = replaceTextArgsSchema.safeParse(await this.readJsonBody(request));
+        if (!args.success) {
+          this.sendJson(response, 400, { error: args.error.message });
+          return;
+        }
+        this.sendJson(response, 200, await this.options.vault.replaceText(args.data));
+        return;
+      }
       if (method === "POST" && url.pathname === "/notes/search") {
         const args = searchNotesArgsSchema.safeParse(await this.readJsonBody(request));
         if (!args.success) {
@@ -475,6 +485,7 @@ export class HttpBridge {
       moveFile: (path, destination) => this.options.vault.moveFile(path, destination),
       getFrontmatter: (args) => this.options.vault.getFrontmatter(args),
       updateFrontmatter: (args) => this.options.vault.updateFrontmatter(args),
+      replaceText: (args) => this.options.vault.replaceText(args),
       searchNotes: (args) => this.options.vault.searchNotes(args),
       createFolder: (path) => this.options.vault.createFolder(path),
       deleteFile: async (path) => {

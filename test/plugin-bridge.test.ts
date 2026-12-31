@@ -1,4 +1,5 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "../src/tool-schemas.js";
+import { planReplacement } from "../plugin/src/services/note-replacement";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "../src/tool-schemas.js";
 import assert from "node:assert/strict";
 import { test } from "bun:test";
 import { ApiClient } from "../src/api";
@@ -45,6 +46,17 @@ class MemoryVault implements VaultPort {
     Object.assign(this.metadata, properties);
     for (const key of remove ?? []) delete this.metadata[key];
     return this.metadata;
+  }
+
+  async replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult> {
+    const content = this.files.get(args.path);
+    if (content === undefined) throw new Error("Note not found");
+    const result = planReplacement(content, args);
+    if (args.previewToken) {
+      this.files.set(args.path, content.split(args.search).join(args.replacement));
+      result.applied = true;
+    }
+    return result;
   }
 
   async searchNotes(filters: NoteFilters): Promise<string[]> {
@@ -321,6 +333,16 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
     assert.match(await callTool("get_frontmatter", { path }), /done/);
     assert.match(await callTool("update_frontmatter", { path }), /Provide properties/);
 
+    const edit = { path, search: "Hello", replacement: "Welcome" };
+    assert.match(await callTool("replace_text", edit), /previewToken/);
+    const preview = (await api.replaceText(edit)).data!;
+    assert.equal(preview.count, 1);
+    assert.equal(await vault.readFile(path), "Hello MCP HTTP");
+    const apply = { ...edit, previewToken: preview.previewToken };
+    assert.ok((await api.replaceText(apply)).data?.applied);
+    assert.equal(await vault.readFile(path), "Welcome MCP HTTP");
+    assert.equal((await api.replaceText(apply)).ok, false);
+
     const missing = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
       method: "POST",
       headers,
@@ -395,4 +417,18 @@ test("HttpBridge serves HTTPS and ApiClient verifies the generated certificate",
   } finally {
     await bridge.stop();
   }
+});
+
+test("Replacement previews track lines, bound samples and reject stale edits", () => {
+  const args = { path: "Plan.md", search: "a\nb", replacement: "" };
+  const content = "a\nb\n".repeat(22);
+  const preview = planReplacement(content, args);
+  assert.equal(preview.count, 22);
+  assert.equal(preview.matches.length, 20);
+  assert.equal(preview.matches[1].line, 3);
+  assert.ok(preview.previewToken);
+  const apply = { ...args, previewToken: preview.previewToken };
+  assert.throws(() => planReplacement(content + "changed", apply), /Preview again/);
+  assert.throws(() => planReplacement(content, { ...apply, replacement: "new" }), /Preview again/);
+  assert.equal(planReplacement("", args).previewToken, undefined);
 });

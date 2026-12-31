@@ -130,6 +130,7 @@ The client should discover:
 - `search_vault`
 - `get_frontmatter`
 - `update_frontmatter`
+- `replace_text`
 - `search_notes`
 - `get_linked_notes`
 - `list_files`

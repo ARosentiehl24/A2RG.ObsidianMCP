@@ -74,3 +74,20 @@ export const searchNotesArgsSchema = z.object({
 export type FrontmatterUpdate = z.infer<typeof updateFrontmatterArgsSchema>;
 export type NoteFilters = z.infer<typeof searchNotesArgsSchema>;
 export type Frontmatter = Record<string, unknown>;
+
+export const replaceTextArgsSchema = z.object({
+  path: notePath,
+  search: z.string().min(1).describe("Literal, case-sensitive text to find"),
+  replacement: z.string().describe("Literal replacement, or an empty string to delete matches"),
+  previewToken: z.string().regex(/^[a-f0-9]{64}$/).optional()
+    .describe("Omit to preview. Supply the returned token to apply the same edit."),
+}).strict();
+
+export type ReplaceTextArgs = z.infer<typeof replaceTextArgsSchema>;
+export interface ReplaceTextResult {
+  path: string;
+  applied: boolean;
+  count: number;
+  matches: Array<{ line: number; before: string; after: string }>;
+  previewToken?: string;
+}

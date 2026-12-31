@@ -1,4 +1,5 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "../../../src/tool-schemas.js";
+import { planReplacement } from "../services/note-replacement";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "../../../src/tool-schemas.js";
 import {
   App,
   getAllTags,
@@ -116,6 +117,22 @@ export class ObsidianVaultAdapter implements VaultPort {
     });
     this.searchService.clearResultCache();
     return this.getFrontmatter({ path: file.path });
+  }
+
+  async replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult> {
+    const file = this.markdownFile(args.path);
+    if (!args.previewToken) {
+      return planReplacement(await this.app.vault.read(file), args);
+    }
+
+    let result: ReplaceTextResult | undefined;
+    await this.app.vault.process(file, content => {
+      result = planReplacement(content, args);
+      return content.replaceAll(args.search, () => args.replacement);
+    });
+    if (!result) throw new Error("Could not process the note");
+    this.searchService.clearResultCache();
+    return { ...result, applied: true };
   }
 
   async searchNotes({ folder, tags, properties, limit = 20 }: NoteFilters): Promise<string[]> {

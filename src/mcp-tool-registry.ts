@@ -1,10 +1,11 @@
-import type { Frontmatter, FrontmatterUpdate, NoteFilters } from "./tool-schemas.js";
+import type { Frontmatter, FrontmatterUpdate, NoteFilters, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import { z } from "zod";
 import {
   appendFileArgsSchema,
   moveFileArgsSchema,
   getFrontmatterArgsSchema,
   updateFrontmatterArgsSchema,
+  replaceTextArgsSchema,
   searchNotesArgsSchema,
   createFolderArgsSchema,
   deleteFileArgsSchema,
@@ -36,6 +37,7 @@ export interface McpToolRouter {
   moveFile(path: string, destination: string): Promise<void>;
   getFrontmatter(args: { path: string }): Promise<Frontmatter>;
   updateFrontmatter(args: FrontmatterUpdate): Promise<Frontmatter>;
+  replaceText(args: ReplaceTextArgs): Promise<ReplaceTextResult>;
   searchNotes(args: NoteFilters): Promise<string[]>;
   createFolder(path: string): Promise<void>;
   deleteFile(path: string): Promise<{ source: "api" | "filesystem" | "obsidian" }>;
@@ -76,6 +78,11 @@ export class McpToolRegistry {
       name: "update_frontmatter",
       description: "Set or remove selected YAML properties while preserving other properties and the note body.",
       inputSchema: inputSchema(updateFrontmatterArgsSchema),
+    },
+    {
+      name: "replace_text",
+      description: "Preview all literal, case-sensitive matches in a Markdown note including YAML. Pass the preview token with identical arguments to apply all replacements. Shows up to 20 context samples.",
+      inputSchema: inputSchema(replaceTextArgsSchema),
     },
     {
       name: "search_notes",
@@ -144,6 +151,10 @@ export class McpToolRegistry {
       },
       update_frontmatter: async (args) => {
         const result = await this.router.updateFrontmatter(updateFrontmatterArgsSchema.parse(args));
+        return this.text(JSON.stringify(result, null, 2));
+      },
+      replace_text: async (args) => {
+        const result = await this.router.replaceText(replaceTextArgsSchema.parse(args));
         return this.text(JSON.stringify(result, null, 2));
       },
       search_notes: async (args) => {
