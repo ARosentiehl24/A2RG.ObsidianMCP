@@ -15,6 +15,7 @@ import { test } from "bun:test";
 import { PersistentSearchCache } from "../src/persistent-search-cache";
 import { extractMatchingLines, TextSearchIndex } from "../src/search-index";
 import { VaultManager } from "../src/vault";
+import { getVaultStructure } from "../src/vault-structure";
 
 test("VaultManager writes, appends, reads and searches Markdown", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "a2rg-vault-"));
@@ -409,6 +410,38 @@ test("PersistentSearchCache rejects symlinked cache directories", async () => {
     const cache = new PersistentSearchCache(cachePath, configDir);
     assert.equal(await cache.save(new TextSearchIndex()), false);
     assert.deepEqual(await readdir(outsideDir), []);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("Vault structure preserves empty folders and bounds recursive listings", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "vault-tree-"));
+  try {
+    const vault = new VaultManager(root);
+    await mkdir(path.join(root, "Projects", "Empty"), { recursive: true });
+    await vault.writeFile("Projects/Plan.md", "Private content");
+    await writeFile(path.join(root, "image.png"), "");
+    await mkdir(path.join(root, ".hidden"));
+    await symlink(path.join(root, "Projects"), path.join(root, "alias"));
+
+    const tree = await getVaultStructure(vault, {});
+    assert.deepEqual(tree, {
+      path: "",
+      notes: [],
+      folders: [{
+        path: "Projects",
+        notes: ["Projects/Plan.md"],
+        folders: [{ path: "Projects/Empty", notes: [], folders: [] }],
+      }],
+    });
+    const shallow = await getVaultStructure(vault, { depth: 1 });
+    assert.ok(shallow.folders[0].truncated);
+    assert.deepEqual(shallow.folders[0].notes, []);
+    const limited = await getVaultStructure(vault, { directory: "Projects", limit: 1 });
+    assert.ok(limited.truncated);
+    assert.equal(limited.folders.length + limited.notes.length, 1);
+    await assert.rejects(() => getVaultStructure(vault, { directory: "../outside" }));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

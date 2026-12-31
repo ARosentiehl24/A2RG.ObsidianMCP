@@ -1,6 +1,6 @@
 # MCP Tools
 
-The MCP server exposes sixteen tools through Streamable HTTP at `/mcp` and
+The MCP server exposes seventeen tools through Streamable HTTP at `/mcp` and
 through the optional stdio executable. Relative paths are vault-relative, not
 absolute filesystem paths.
 
@@ -246,6 +246,23 @@ Returns notes connected through Obsidian's resolved internal-link graph.
 Filesystem fallback cannot provide resolved internal-link metadata and returns
 a graph unavailable error.
 
+## `get_vault_structure`
+
+Return a nested tree of folders and Markdown notes using the same directory
+access as `list_files`. Omit `directory` for the vault root. Each folder has
+a vault-relative `path`, a `notes` array of vault-relative paths and a
+`folders` array of child trees. Empty folders are included. Hidden entries
+and attachments are excluded. Note contents are never read.
+
+```json
+{"name":"get_vault_structure","arguments":{"directory":"Projects","depth":3,"limit":250}}
+```
+
+Depth counts levels below the starting folder (1–50, default 10). The entry
+limit counts notes and folders across the tree (1–5000, default 1000).
+A `truncated` flag marks branches where traversal stopped and their ancestors.
+Query a marked folder directly to explore deeper.
+
 ## `list_files`
 
 Lists direct children of a vault directory.
@@ -305,6 +322,7 @@ Obsidian closed or bridge unavailable
 |---|---|
 | `get_file` | Read through `OBSIDIAN_VAULT_PATH`. |
 | `search_vault` | Search the fallback BM25 index. |
+| `get_vault_structure` | Traverse the configured filesystem vault. |
 | `list_files` | List direct children from the filesystem. |
 | `write_file` | Write to the filesystem unless REST status is ambiguous. |
 | `append_file` | Append unless REST status is ambiguous or timed out. |

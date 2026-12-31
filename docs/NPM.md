@@ -224,6 +224,7 @@ These tools are filesystem-capable:
 - `write_file`
 - `append_file`
 - `search_vault`
+- `get_vault_structure`
 - `list_files`
 
 ## Persistence and caching

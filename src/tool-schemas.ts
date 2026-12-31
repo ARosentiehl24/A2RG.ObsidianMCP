@@ -113,3 +113,12 @@ export interface BrokenLink {
   target: string;
   count: number;
 }
+
+export const getVaultStructureArgsSchema = listFilesArgsSchema.extend({
+  depth: z.number().int().min(1).max(50).optional()
+    .describe("Levels to traverse from the starting folder, default 10"),
+  limit: z.number().int().min(1).max(5000).optional()
+    .describe("Maximum total folders and Markdown notes, default 1000"),
+});
+
+export type VaultStructureArgs = z.infer<typeof getVaultStructureArgsSchema>;

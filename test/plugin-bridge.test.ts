@@ -356,6 +356,7 @@ test("HttpBridge exposes the registered tools through Streamable HTTP MCP", asyn
     assert.equal(await vault.readFile(path), "Welcome MCP HTTP");
     assert.equal((await api.replaceText(apply)).ok, false);
 
+    assert.match(await callTool("get_vault_structure", {}), /renamed.md/);
     const linkArgs = { source: path, target: destination };
     assert.match(await callTool("create_link", linkArgs), /renamed/);
     assert.equal((await api.createLink(linkArgs)).data?.created, false);

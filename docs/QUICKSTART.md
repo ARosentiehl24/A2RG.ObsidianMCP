@@ -135,6 +135,7 @@ The client should discover:
 - `replace_text`
 - `search_notes`
 - `get_linked_notes`
+- `get_vault_structure`
 - `list_files`
 - `get_active_file`
 

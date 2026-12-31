@@ -1,3 +1,4 @@
+import { getVaultStructure } from "./vault-structure.js";
 import type { Frontmatter, FrontmatterUpdate, NoteFilters, CreateLinkArgs, CreateLinkResult, FindBrokenLinksArgs, BrokenLink, ReplaceTextArgs, ReplaceTextResult } from "./tool-schemas.js";
 import { z } from "zod";
 import {
@@ -14,6 +15,7 @@ import {
   getActiveFileArgsSchema,
   getFileArgsSchema,
   getLinkedNotesArgsSchema,
+  getVaultStructureArgsSchema,
   listFilesArgsSchema,
   searchVaultArgsSchema,
   writeFileArgsSchema,
@@ -124,6 +126,11 @@ export class McpToolRegistry {
       inputSchema: inputSchema(getLinkedNotesArgsSchema),
     },
     {
+      name: "get_vault_structure",
+      description: "Return a folder tree with vault-relative Markdown paths. Omit directory for the vault root. Truncated branches can be queried separately.",
+      inputSchema: inputSchema(getVaultStructureArgsSchema),
+    },
+    {
       name: "list_files",
       description: "List files and folders in a vault directory.",
       inputSchema: inputSchema(listFilesArgsSchema),
@@ -212,6 +219,11 @@ export class McpToolRegistry {
           limit,
         );
         return this.text(JSON.stringify(neighbors, null, 2));
+      },
+      get_vault_structure: async (args) => {
+        const options = getVaultStructureArgsSchema.parse(args ?? {});
+        const tree = await getVaultStructure(this.router, options);
+        return this.text(JSON.stringify(tree));
       },
       list_files: async (args) => {
         const { directory = "" } = listFilesArgsSchema.parse(args);
